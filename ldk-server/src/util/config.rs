@@ -18,8 +18,8 @@ use clap::{ArgMatches, CommandFactory, FromArgMatches, Parser};
 use ldk_node::bitcoin::secp256k1::PublicKey;
 use ldk_node::bitcoin::Network;
 use ldk_node::config::{
-	AnchorChannelsConfig, AsyncPaymentsRole, ForwardedPaymentTrackingMode, HRNResolverConfig,
-	HumanReadableNamesConfig,
+	AnchorChannelsConfig, AsyncPaymentsRole, BackgroundSyncConfig, ForwardedPaymentTrackingMode,
+	HRNResolverConfig, HumanReadableNamesConfig, SyncTimeoutsConfig,
 };
 use ldk_node::lightning::ln::msgs::SocketAddress;
 use ldk_node::lightning::ln::outbound_payment::Retry;
@@ -137,7 +137,57 @@ pub enum ChainSource {
 	Esplora {
 		server_url: String,
 		force_wallet_full_scan: bool,
+		sync_intervals: WalletSyncIntervals,
+		sync_timeouts: WalletSyncTimeouts,
 	},
+}
+
+/// Timeouts of a wallet sync, in seconds. Unset timeouts keep LDK Node's defaults.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct WalletSyncTimeouts {
+	pub onchain_wallet_sync_timeout_secs: Option<u64>,
+	pub lightning_wallet_sync_timeout_secs: Option<u64>,
+}
+
+impl WalletSyncTimeouts {
+	pub fn timeouts_config(&self) -> SyncTimeoutsConfig {
+		let defaults = SyncTimeoutsConfig::default();
+		SyncTimeoutsConfig {
+			onchain_wallet_sync_timeout_secs: self
+				.onchain_wallet_sync_timeout_secs
+				.unwrap_or(defaults.onchain_wallet_sync_timeout_secs),
+			lightning_wallet_sync_timeout_secs: self
+				.lightning_wallet_sync_timeout_secs
+				.unwrap_or(defaults.lightning_wallet_sync_timeout_secs),
+			..defaults
+		}
+	}
+}
+
+/// Background sync intervals of a transaction-based chain source, in seconds. Unset intervals
+/// keep LDK Node's defaults.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct WalletSyncIntervals {
+	pub onchain_wallet_sync_interval_secs: Option<u64>,
+	pub lightning_wallet_sync_interval_secs: Option<u64>,
+	pub fee_rate_cache_update_interval_secs: Option<u64>,
+}
+
+impl WalletSyncIntervals {
+	pub fn background_sync_config(&self) -> BackgroundSyncConfig {
+		let defaults = BackgroundSyncConfig::default();
+		BackgroundSyncConfig {
+			onchain_wallet_sync_interval_secs: self
+				.onchain_wallet_sync_interval_secs
+				.unwrap_or(defaults.onchain_wallet_sync_interval_secs),
+			lightning_wallet_sync_interval_secs: self
+				.lightning_wallet_sync_interval_secs
+				.unwrap_or(defaults.lightning_wallet_sync_interval_secs),
+			fee_rate_cache_update_interval_secs: self
+				.fee_rate_cache_update_interval_secs
+				.unwrap_or(defaults.fee_rate_cache_update_interval_secs),
+		}
+	}
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -157,6 +207,8 @@ struct ConfigBuilder {
 	storage_dir_path: Option<String>,
 	ldk_node_postgres: Option<PostgresStorageConfig>,
 	esplora_url: Option<String>,
+	esplora_sync_timeouts: WalletSyncTimeouts,
+	sync_intervals: WalletSyncIntervals,
 	bitcoind_rpc_address: Option<String>,
 	bitcoind_rpc_user: Option<String>,
 	bitcoind_rpc_password: Option<String>,
@@ -239,6 +291,15 @@ impl ConfigBuilder {
 
 		if let Some(esplora) = toml.esplora {
 			self.esplora_url = Some(esplora.server_url);
+			self.esplora_sync_timeouts = WalletSyncTimeouts {
+				onchain_wallet_sync_timeout_secs: esplora.onchain_wallet_sync_timeout_secs,
+				lightning_wallet_sync_timeout_secs: esplora.lightning_wallet_sync_timeout_secs,
+			};
+			self.sync_intervals = WalletSyncIntervals {
+				onchain_wallet_sync_interval_secs: esplora.onchain_wallet_sync_interval_secs,
+				lightning_wallet_sync_interval_secs: esplora.lightning_wallet_sync_interval_secs,
+				fee_rate_cache_update_interval_secs: esplora.fee_rate_cache_update_interval_secs,
+			};
 		}
 
 		if let Some(log) = toml.log {
@@ -582,6 +643,8 @@ impl ConfigBuilder {
 			ChainSource::Esplora {
 				server_url: url,
 				force_wallet_full_scan: self.force_wallet_full_scan,
+				sync_intervals: self.sync_intervals,
+				sync_timeouts: self.esplora_sync_timeouts,
 			}
 		} else {
 			return Err(io::Error::new(
@@ -885,6 +948,11 @@ struct BitcoindConfig {
 #[serde(deny_unknown_fields)]
 struct EsploraConfig {
 	server_url: String,
+	onchain_wallet_sync_interval_secs: Option<u64>,
+	lightning_wallet_sync_interval_secs: Option<u64>,
+	fee_rate_cache_update_interval_secs: Option<u64>,
+	onchain_wallet_sync_timeout_secs: Option<u64>,
+	lightning_wallet_sync_timeout_secs: Option<u64>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -4027,6 +4095,94 @@ mod tests {
 		let err = load_config(&args_config).unwrap_err();
 		assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
 		assert!(err.to_string().contains("--rescan-from-height"));
+	}
+
+	#[test]
+	fn test_wallet_sync_intervals_configure_esplora() {
+		let config_file_name = "test_wallet_sync_intervals_esplora.toml";
+		let chain_config = r#"
+			[node]
+			network = "regtest"
+
+			[esplora]
+			server_url = "https://mempool.space/api"
+			onchain_wallet_sync_interval_secs = 120
+			lightning_wallet_sync_interval_secs = 15
+			"#;
+		let storage_path = std::env::temp_dir();
+		let chain_config = format!("{}{}", chain_config, lsps2_service_config_for_feature());
+		fs::write(storage_path.join(config_file_name), chain_config).unwrap();
+		let mut args_config = empty_args_config();
+		args_config.config_file =
+			Some(storage_path.join(config_file_name).to_string_lossy().to_string());
+
+		let config = load_config(&args_config).unwrap();
+		let sync_intervals = match config.chain_source {
+			ChainSource::Esplora { sync_intervals, .. } => sync_intervals,
+			_ => panic!("unexpected chain source"),
+		};
+		let defaults = BackgroundSyncConfig::default();
+		assert_eq!(
+			sync_intervals.background_sync_config(),
+			BackgroundSyncConfig {
+				onchain_wallet_sync_interval_secs: 120,
+				lightning_wallet_sync_interval_secs: 15,
+				fee_rate_cache_update_interval_secs: defaults.fee_rate_cache_update_interval_secs,
+			}
+		);
+	}
+
+	#[test]
+	fn test_esplora_wallet_sync_timeouts() {
+		for (config_file_name, extra, expected) in [
+			(
+				"test_esplora_sync_timeouts_set.toml",
+				"onchain_wallet_sync_timeout_secs = 180\nlightning_wallet_sync_timeout_secs = 90",
+				WalletSyncTimeouts {
+					onchain_wallet_sync_timeout_secs: Some(180),
+					lightning_wallet_sync_timeout_secs: Some(90),
+				},
+			),
+			("test_esplora_sync_timeouts_unset.toml", "", WalletSyncTimeouts::default()),
+		] {
+			let chain_config = format!(
+				"[node]\nnetwork = \"regtest\"\n\n[esplora]\nserver_url = \"https://mempool.space/api\"\n{extra}\n{}",
+				lsps2_service_config_for_feature()
+			);
+			let storage_path = std::env::temp_dir();
+			fs::write(storage_path.join(config_file_name), chain_config).unwrap();
+			let mut args_config = empty_args_config();
+			args_config.config_file =
+				Some(storage_path.join(config_file_name).to_string_lossy().to_string());
+
+			let config = load_config(&args_config).unwrap();
+			match config.chain_source {
+				ChainSource::Esplora { sync_timeouts, .. } => assert_eq!(sync_timeouts, expected),
+				_ => panic!("unexpected chain source"),
+			}
+		}
+	}
+
+	#[test]
+	fn test_wallet_sync_timeouts_keep_ldk_node_defaults_for_the_rest() {
+		let defaults = SyncTimeoutsConfig::default();
+		assert_eq!(WalletSyncTimeouts::default().timeouts_config(), defaults);
+		assert_eq!(
+			WalletSyncTimeouts {
+				onchain_wallet_sync_timeout_secs: Some(180),
+				lightning_wallet_sync_timeout_secs: None,
+			}
+			.timeouts_config(),
+			SyncTimeoutsConfig { onchain_wallet_sync_timeout_secs: 180, ..defaults }
+		);
+	}
+
+	#[test]
+	fn test_wallet_sync_intervals_default_to_ldk_node_defaults() {
+		assert_eq!(
+			WalletSyncIntervals::default().background_sync_config(),
+			BackgroundSyncConfig::default()
+		);
 	}
 
 	#[test]

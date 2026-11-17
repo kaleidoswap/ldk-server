@@ -98,6 +98,13 @@ rpc_password = "polarpass"                    # RPC password
 # Esplora settings
 [esplora]
 server_url = "https://mempool.space/api"      # Esplora endpoint
+# Optional background sync intervals in seconds:
+# onchain_wallet_sync_interval_secs = 80
+# lightning_wallet_sync_interval_secs = 30
+# fee_rate_cache_update_interval_secs = 600
+# Optional wallet sync timeouts in seconds (Esplora only):
+# onchain_wallet_sync_timeout_secs = 60
+# lightning_wallet_sync_timeout_secs = 30
 
 # Maximum total fee in millisatoshis an LSPS2 LSP may deduct for opening a JIT channel.
 # Applies to all LSPS2 liquidity sources, in addition to the fee negotiated per payment.

@@ -217,12 +217,20 @@ fn main() {
 				);
 			},
 		},
-		ChainSource::Esplora { server_url, force_wallet_full_scan } => {
-			let sync_config = force_wallet_full_scan.then(|| EsploraSyncConfig {
-				force_wallet_full_scan: true,
-				..EsploraSyncConfig::default()
-			});
-			builder.set_chain_source_esplora(server_url, sync_config);
+		ChainSource::Esplora {
+			server_url,
+			force_wallet_full_scan,
+			sync_intervals,
+			sync_timeouts,
+		} => {
+			let defaults = EsploraSyncConfig::default();
+			let sync_config = EsploraSyncConfig {
+				force_wallet_full_scan,
+				background_sync_config: Some(sync_intervals.background_sync_config()),
+				timeouts_config: sync_timeouts.timeouts_config(),
+				..defaults
+			};
+			builder.set_chain_source_esplora(server_url, Some(sync_config));
 		},
 	}
 
