@@ -232,6 +232,22 @@ You must configure **exactly one** of the following sections:
 - **`[esplora]`** - Esplora HTTP API. Convenient for quick testing with a public block
   explorer (e.g., mempool.space), but not recommended for production use.
 
+The `[esplora]` section also takes optional background sync intervals, in
+seconds. Unset values keep LDK Node's defaults of 80, 30 and 600 seconds.
+
+- `onchain_wallet_sync_interval_secs` - how often the on-chain (BDK) wallet syncs.
+- `lightning_wallet_sync_interval_secs` - how often channel monitors and the output sweeper
+  check for confirmations. Keep this short: it is what notices channel funding and closes.
+- `fee_rate_cache_update_interval_secs` - how often fee rate estimates are refreshed.
+
+LDK Node enforces a minimum of 10 seconds for each.
+
+`[esplora]` also takes `onchain_wallet_sync_timeout_secs` (default 60) and
+`lightning_wallet_sync_timeout_secs` (default 30). A sync that runs past its timeout is
+abandoned and retried from the start at the next interval, so a wallet whose sync never fits
+stops seeing new deposits and confirmations. Raise the timeout when the log shows
+`Incremental sync of on-chain wallet timed out` on every pass.
+
 > **Warning:** When using Esplora, LDK cannot verify Lightning gossip messages
 > against the blockchain. This means a malicious peer could flood your node with fake channel
 > announcements, consuming memory and disk. If your node is publicly reachable, use bitcoind.
