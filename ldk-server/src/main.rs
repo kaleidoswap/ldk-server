@@ -8,6 +8,7 @@
 // licenses.
 
 mod api;
+mod bolt12_gate;
 mod macaroons;
 mod service;
 mod util;
@@ -30,6 +31,7 @@ use ldk_node::lightning::events::{ClosureReason, PaymentFailureReason};
 use ldk_node::lightning::ln::channelmanager::PaymentId;
 use ldk_node::lightning::ln::types::ChannelId;
 use ldk_node::lightning::util::ser::Writeable;
+use ldk_node::payment::{PaymentDirection, PaymentKind};
 use ldk_node::{Builder, CustomTlvRecord, Event, Node, SpliceFailureReason, SpliceParameters};
 use ldk_server_grpc::events;
 use ldk_server_grpc::events::{event_envelope, EventEnvelope};
@@ -43,6 +45,7 @@ use tokio::signal::unix::{Signal, SignalKind};
 use tokio::sync::{broadcast, OwnedSemaphorePermit, Semaphore};
 
 use crate::api::node_to_proto_custom_tlv;
+use crate::bolt12_gate::AutoPayGate;
 use crate::macaroons::MacaroonStore;
 use crate::service::NodeService;
 use crate::util::config::{load_config, ArgsConfig, ChainSource, LdkNodeStorageConfig};
@@ -175,6 +178,8 @@ fn main() {
 	if let Some(payment_retry_strategy) = config_file.payment_retry_strategy {
 		ldk_node_config.payment_retry_strategy = payment_retry_strategy;
 	}
+	// Hold fetched invoices until the caller explicitly authorizes payment.
+	ldk_node_config.manually_handle_bolt12_invoices = true;
 
 	let mut builder = Builder::from_config(ldk_node_config);
 	builder.set_log_facade_logger();
@@ -336,6 +341,11 @@ fn main() {
 
 	let (event_sender, _) = broadcast::channel::<EventEnvelope>(1024);
 	let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+	// Explicit offer sends share their payment IDs with the invoice event handler.
+	let context = Arc::new(service::Context {
+		node: Arc::clone(&node),
+		bolt12_auto_pay: AutoPayGate::<PaymentId>::new(),
+	});
 
 	// Set up everything that can fail locally before the node starts, so that a failure never
 	// leaves a running node behind, and handle signals from the start.
@@ -685,9 +695,35 @@ fn main() {
 								error!("Failed to mark event as handled: {e}");
 							}
 						},
-						// Only emitted with manual BOLT12 invoice handling, which this daemon does not
-						// enable yet.
-						Event::Bolt12InvoiceReceived { .. } => {
+						Event::Bolt12InvoiceReceived { payment_id, payment_hash, amount_msat } => {
+							// Offer sends register their own payment ID. The node keeps refund IDs
+							// private, so an outbound refund record identifies an authorized refund.
+							let auto_pay = context.bolt12_auto_pay.take(&payment_id)
+								|| is_outbound_bolt12_refund(&event_node, &payment_id);
+							if !auto_pay {
+								// Fetched via Bolt12FetchInvoice: surface it (with the payment
+								// hash) so the client can bind the hash to another obligation
+								// before an explicit Bolt12PayInvoice / AbandonBolt12Invoice.
+								if let Err(e) = event_sender.send(EventEnvelope {
+									event: Some(event_envelope::Event::Bolt12InvoiceReceived(
+										events::Bolt12InvoiceReceived {
+											payment_id: payment_id.to_string(),
+											payment_hash: payment_hash.0.to_lower_hex_string(),
+											amount_msat,
+										},
+									)),
+								}) {
+									debug!("No event subscribers connected, skipping event: {e}");
+								}
+							} else {
+								// Complete the authorized send using its held invoice.
+								if let Err(e) = event_node
+									.bolt12_payment()
+									.send_payment_for_bolt12_invoice(payment_id)
+								{
+									error!("Failed to auto-pay BOLT12 invoice {payment_id}: {e}");
+								}
+							}
 							if let Err(e) = event_node.event_handled() {
 								error!("Failed to mark event as handled: {e}");
 							}
@@ -762,7 +798,7 @@ fn main() {
 								continue;
 							};
 							let node_service = NodeService::new(
-								Arc::clone(&node),
+								Arc::clone(&context),
 								Arc::clone(&macaroon_store),
 								metrics.clone(),
 								metrics_auth_header.clone(),
@@ -1224,6 +1260,14 @@ fn build_payment_claimable_proto(
 		claim_deadline,
 		claimable_amount_msat,
 	}
+}
+
+fn is_outbound_bolt12_refund(node: &Node, payment_id: &PaymentId) -> bool {
+	matches!(
+		node.payment(payment_id),
+		Ok(Some(p)) if p.direction == PaymentDirection::Outbound
+			&& matches!(p.kind, PaymentKind::Bolt12Refund { .. })
+	)
 }
 
 #[cfg(test)]

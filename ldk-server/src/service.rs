@@ -18,22 +18,23 @@ use http_body_util::{BodyExt, Limited};
 use hyper::body::Incoming;
 use hyper::service::Service;
 use hyper::{HeaderMap, Request, Response};
+use ldk_node::lightning::ln::channelmanager::PaymentId;
 use ldk_node::Node;
 use ldk_server_grpc::endpoints::{
-	BOLT11_CLAIM_FOR_ID_PATH, BOLT11_FAIL_FOR_ID_PATH, BOLT11_FIND_ROUTE_PATH,
-	BOLT11_RECEIVE_FOR_HASH_PATH, BOLT11_RECEIVE_PATH,
+	ABANDON_BOLT12_INVOICE_PATH, BOLT11_CLAIM_FOR_ID_PATH, BOLT11_FAIL_FOR_ID_PATH,
+	BOLT11_FIND_ROUTE_PATH, BOLT11_RECEIVE_FOR_HASH_PATH, BOLT11_RECEIVE_PATH,
 	BOLT11_RECEIVE_VARIABLE_AMOUNT_VIA_JIT_CHANNEL_FOR_HASH_PATH,
 	BOLT11_RECEIVE_VARIABLE_AMOUNT_VIA_JIT_CHANNEL_PATH,
 	BOLT11_RECEIVE_VIA_JIT_CHANNEL_FOR_HASH_PATH, BOLT11_RECEIVE_VIA_JIT_CHANNEL_PATH,
 	BOLT11_SEND_PATH, BOLT11_SEND_PROBES_PATH, BOLT11_SEND_UNDERPAYING_PATH,
-	BOLT12_CREATE_PAYER_PROOF_PATH, BOLT12_RECEIVE_PATH, BOLT12_RECEIVE_REFUND_PATH,
-	BOLT12_SEND_PATH, BOLT12_SEND_REFUND_PATH, BUMP_CHANNEL_FUNDING_FEE_PATH, CLOSE_CHANNEL_PATH,
-	CONNECT_PEER_PATH, CREATE_MACAROON_PATH, DECODE_INVOICE_PATH, DECODE_OFFER_PATH,
-	DISCONNECT_PEER_PATH, EXPORT_PATHFINDING_SCORES_PATH, FORCE_CLOSE_CHANNEL_PATH,
-	GET_BALANCES_PATH, GET_CHANNEL_FORWARDING_STATS_PATH, GET_FORWARDED_PAYMENT_DETAILS_PATH,
-	GET_FORWARDED_PAYMENT_TRACKING_MODE_PATH, GET_METRICS_PATH, GET_NODE_INFO_PATH,
-	GET_PAYMENT_DETAILS_PATH, GET_PERMISSIONS_PATH, GRAPH_GET_CHANNEL_PATH, GRAPH_GET_NODE_PATH,
-	GRAPH_LIST_CHANNELS_PATH, GRAPH_LIST_NODES_PATH, LIST_CHANNELS_PATH,
+	BOLT12_CREATE_PAYER_PROOF_PATH, BOLT12_FETCH_INVOICE_PATH, BOLT12_PAY_INVOICE_PATH,
+	BOLT12_RECEIVE_PATH, BOLT12_RECEIVE_REFUND_PATH, BOLT12_SEND_PATH, BOLT12_SEND_REFUND_PATH,
+	BUMP_CHANNEL_FUNDING_FEE_PATH, CLOSE_CHANNEL_PATH, CONNECT_PEER_PATH, CREATE_MACAROON_PATH,
+	DECODE_INVOICE_PATH, DECODE_OFFER_PATH, DISCONNECT_PEER_PATH, EXPORT_PATHFINDING_SCORES_PATH,
+	FORCE_CLOSE_CHANNEL_PATH, GET_BALANCES_PATH, GET_CHANNEL_FORWARDING_STATS_PATH,
+	GET_FORWARDED_PAYMENT_DETAILS_PATH, GET_FORWARDED_PAYMENT_TRACKING_MODE_PATH, GET_METRICS_PATH,
+	GET_NODE_INFO_PATH, GET_PAYMENT_DETAILS_PATH, GET_PERMISSIONS_PATH, GRAPH_GET_CHANNEL_PATH,
+	GRAPH_GET_NODE_PATH, GRAPH_LIST_CHANNELS_PATH, GRAPH_LIST_NODES_PATH, LIST_CHANNELS_PATH,
 	LIST_CHANNEL_FORWARDING_STATS_PATH, LIST_CHANNEL_PAIR_FORWARDING_STATS_PATH,
 	LIST_FORWARDED_PAYMENTS_PATH, LIST_MACAROONS_PATH, LIST_PAYMENTS_PATH, LIST_PEERS_PATH,
 	ONCHAIN_BUMP_FEE_PATH, ONCHAIN_RECEIVE_PATH, ONCHAIN_SEND_PATH, OPEN_CHANNEL_PATH,
@@ -53,6 +54,7 @@ use ldk_server_grpc::grpc::{
 use prost::Message;
 use tokio::sync::{broadcast, mpsc, watch};
 
+use crate::api::abandon_bolt12_invoice::handle_abandon_bolt12_invoice_request;
 use crate::api::bolt11_claim_for_id::handle_bolt11_claim_for_id_request;
 use crate::api::bolt11_fail_for_id::handle_bolt11_fail_for_id_request;
 use crate::api::bolt11_find_route::handle_bolt11_find_route_request;
@@ -66,6 +68,8 @@ use crate::api::bolt11_receive_via_jit_channel::{
 };
 use crate::api::bolt11_send::{handle_bolt11_send_request, handle_bolt11_send_underpaying_request};
 use crate::api::bolt12_create_payer_proof::handle_bolt12_create_payer_proof_request;
+use crate::api::bolt12_fetch_invoice::handle_bolt12_fetch_invoice_request;
+use crate::api::bolt12_pay_invoice::handle_bolt12_pay_invoice_request;
 use crate::api::bolt12_receive::handle_bolt12_receive_request;
 use crate::api::bolt12_refund::{
 	handle_bolt12_receive_refund_request, handle_bolt12_send_refund_request,
@@ -113,6 +117,7 @@ use crate::api::spontaneous_send::handle_spontaneous_send_request;
 use crate::api::unified_send::handle_unified_send_request;
 use crate::api::update_channel_config::handle_update_channel_config_request;
 use crate::api::verify_signature::handle_verify_signature_request;
+use crate::bolt12_gate::AutoPayGate;
 use crate::macaroons::{method_authorization, MacaroonInfo, MacaroonStore, MethodAuthorization};
 use crate::util::metrics::Metrics;
 
@@ -183,11 +188,10 @@ pub(crate) struct NodeService {
 
 impl NodeService {
 	pub(crate) fn new(
-		node: Arc<Node>, macaroon_store: Arc<MacaroonStore>, metrics: Option<Arc<Metrics>>,
+		context: Arc<Context>, macaroon_store: Arc<MacaroonStore>, metrics: Option<Arc<Metrics>>,
 		metrics_auth_header: Option<String>, event_sender: broadcast::Sender<EventEnvelope>,
 		shutdown_rx: tokio::sync::watch::Receiver<bool>, peer_ip: IpAddr,
 	) -> Self {
-		let context = Arc::new(Context { node });
 		Self {
 			context,
 			macaroon_store,
@@ -202,6 +206,8 @@ impl NodeService {
 
 pub(crate) struct Context {
 	pub(crate) node: Arc<Node>,
+	/// Single-use authorization for BOLT12 payments initiated by Bolt12Send or UnifiedSend.
+	pub(crate) bolt12_auto_pay: AutoPayGate<PaymentId>,
 }
 
 impl Service<Request<Incoming>> for NodeService {
@@ -404,6 +410,17 @@ impl Service<Request<Incoming>> for NodeService {
 				},
 				BOLT12_CREATE_PAYER_PROOF_PATH => {
 					handle_grpc_unary(context, body_bytes, handle_bolt12_create_payer_proof_request)
+						.await
+				},
+				BOLT12_FETCH_INVOICE_PATH => {
+					handle_grpc_unary(context, body_bytes, handle_bolt12_fetch_invoice_request)
+						.await
+				},
+				BOLT12_PAY_INVOICE_PATH => {
+					handle_grpc_unary(context, body_bytes, handle_bolt12_pay_invoice_request).await
+				},
+				ABANDON_BOLT12_INVOICE_PATH => {
+					handle_grpc_unary(context, body_bytes, handle_abandon_bolt12_invoice_request)
 						.await
 				},
 				OPEN_CHANNEL_PATH => {
@@ -738,7 +755,8 @@ fn event_kind(event: &event_envelope::Event) -> EventKind {
 		event_envelope::Event::ChannelStateChanged(_)
 		| event_envelope::Event::SpliceNegotiated(_)
 		| event_envelope::Event::SpliceNegotiationFailed(_) => EventKind::Channel,
-		event_envelope::Event::PaymentReceived(_)
+		event_envelope::Event::Bolt12InvoiceReceived(_)
+		| event_envelope::Event::PaymentReceived(_)
 		| event_envelope::Event::PaymentSuccessful(_)
 		| event_envelope::Event::PaymentFailed(_)
 		| event_envelope::Event::PaymentClaimable(_) => EventKind::Payment,
@@ -852,6 +870,12 @@ pub(crate) fn ldk_error_to_grpc_status(e: LdkServerError) -> GrpcStatus {
 mod tests {
 	use super::*;
 	use crate::macaroons::test_util::{admin_token, bind_request, test_store};
+
+	#[test]
+	fn held_invoices_belong_to_payment_subscriptions() {
+		let event = event_envelope::Event::Bolt12InvoiceReceived(Default::default());
+		assert_eq!(event_kind(&event), EventKind::Payment);
+	}
 
 	fn stalled_body(
 	) -> impl hyper::body::Body<Data = bytes::Bytes, Error = std::convert::Infallible> {
