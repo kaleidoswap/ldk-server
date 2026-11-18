@@ -25,7 +25,9 @@ pub(crate) async fn handle_unified_send_request(
 	let result = context
 		.node
 		.unified_payment()
-		.send(&request.uri, request.amount_msat, route_parameters)
+		.send_with_bolt12_registration(&request.uri, request.amount_msat, route_parameters, || {
+			context.bolt12_auto_pay.begin_registration()
+		})
 		.await?;
 
 	let payment_result = match result {
