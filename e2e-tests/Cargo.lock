@@ -1144,9 +1144,8 @@ checksum = "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe"
 
 [[package]]
 name = "ldk-node"
-version = "0.8.0-rc.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "16defded30f6d98bf9417326ccfe64d3962452988bd66b274e7c874ddd14607b"
+version = "0.9.0+git"
+source = "git+https://github.com/kaleidoswap/ldk-node?rev=a72a8faa13ee9e382deac1199ed3f638c3ed0576#a72a8faa13ee9e382deac1199ed3f638c3ed0576"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1167,7 +1166,7 @@ dependencies = [
  "lightning-dns-resolver",
  "lightning-invoice",
  "lightning-liquidity",
- "lightning-macros",
+ "lightning-macros 0.2.1",
  "lightning-net-tokio",
  "lightning-persister",
  "lightning-rapid-gossip-sync",
@@ -1260,8 +1259,7 @@ dependencies = [
 [[package]]
 name = "lightning"
 version = "0.3.0-rc5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e996938d5e30e086c8ab33a37e2bb67166a657e45b9d2a828bbe50fb6a909f19"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=e855761efa42c9469cab6a565a98730ea948214c#e855761efa42c9469cab6a565a98730ea948214c"
 dependencies = [
  "bech32",
  "bitcoin",
@@ -1270,9 +1268,9 @@ dependencies = [
  "hashbrown 0.13.2",
  "libm",
  "lightning-invoice",
- "lightning-macros",
+ "lightning-macros 0.2.2+git",
  "lightning-types",
- "possiblyrandom",
+ "possiblyrandom 0.2.0",
 ]
 
 [[package]]
@@ -1287,7 +1285,7 @@ dependencies = [
  "lightning",
  "lightning-liquidity",
  "lightning-rapid-gossip-sync",
- "possiblyrandom",
+ "possiblyrandom 0.2.1",
 ]
 
 [[package]]
@@ -1318,8 +1316,7 @@ dependencies = [
 [[package]]
 name = "lightning-invoice"
 version = "0.35.0-rc5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57c52f9fb3b25f328b856120e6faad83066a65b0fea31f2d2852b3bf208bb205"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=e855761efa42c9469cab6a565a98730ea948214c#e855761efa42c9469cab6a565a98730ea948214c"
 dependencies = [
  "bech32",
  "bitcoin",
@@ -1338,7 +1335,7 @@ dependencies = [
  "chrono",
  "lightning",
  "lightning-invoice",
- "lightning-macros",
+ "lightning-macros 0.2.1",
  "lightning-types",
  "serde",
  "serde_json",
@@ -1349,6 +1346,16 @@ name = "lightning-macros"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d4c717494cdc2c8bb85bee7113031248f5f6c64f8802b33c1c9e2d98e594aa71"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.117",
+]
+
+[[package]]
+name = "lightning-macros"
+version = "0.2.2+git"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=e855761efa42c9469cab6a565a98730ea948214c#e855761efa42c9469cab6a565a98730ea948214c"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1400,14 +1407,13 @@ dependencies = [
  "esplora-client 0.13.0",
  "futures",
  "lightning",
- "lightning-macros",
+ "lightning-macros 0.2.1",
 ]
 
 [[package]]
 name = "lightning-types"
 version = "0.4.0-rc5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "88d32e6e6bbe74ac17643482031a9ec2eee864d22236b6da0eb2fb66fdaecbc7"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=e855761efa42c9469cab6a565a98730ea948214c#e855761efa42c9469cab6a565a98730ea948214c"
 dependencies = [
  "bitcoin",
 ]
@@ -1553,6 +1559,14 @@ name = "plain"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
+
+[[package]]
+name = "possiblyrandom"
+version = "0.2.0"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=e855761efa42c9469cab6a565a98730ea948214c#e855761efa42c9469cab6a565a98730ea948214c"
+dependencies = [
+ "getrandom 0.2.17",
+]
 
 [[package]]
 name = "possiblyrandom"

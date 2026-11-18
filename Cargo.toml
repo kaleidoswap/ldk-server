@@ -10,3 +10,9 @@ lto = true
 
 [profile.dev]
 panic = "abort"
+
+# Keep the accounting hooks and their public types on the same LDK release.
+[patch.crates-io]
+lightning = { git = "https://github.com/kaleidoswap/rust-lightning", rev = "e855761efa42c9469cab6a565a98730ea948214c" }
+lightning-types = { git = "https://github.com/kaleidoswap/rust-lightning", rev = "e855761efa42c9469cab6a565a98730ea948214c" }
+lightning-invoice = { git = "https://github.com/kaleidoswap/rust-lightning", rev = "e855761efa42c9469cab6a565a98730ea948214c" }
