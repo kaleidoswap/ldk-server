@@ -221,6 +221,7 @@ fn main() {
 			server_url,
 			force_wallet_full_scan,
 			sync_intervals,
+			wallet_sync_parallel_requests,
 			sync_timeouts,
 		} => {
 			let defaults = EsploraSyncConfig::default();
@@ -228,6 +229,8 @@ fn main() {
 				force_wallet_full_scan,
 				background_sync_config: Some(sync_intervals.background_sync_config()),
 				timeouts_config: sync_timeouts.timeouts_config(),
+				wallet_sync_parallel_requests: wallet_sync_parallel_requests
+					.unwrap_or(defaults.wallet_sync_parallel_requests),
 				..defaults
 			};
 			builder.set_chain_source_esplora(server_url, Some(sync_config));

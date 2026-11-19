@@ -242,6 +242,11 @@ seconds. Unset values keep LDK Node's defaults of 80, 30 and 600 seconds.
 
 LDK Node enforces a minimum of 10 seconds for each.
 
+`[esplora]` also takes `wallet_sync_parallel_requests`, the number of concurrent requests an
+on-chain wallet sync makes (default 4, allowed 1 to 64). Periodic sweeps query every revealed
+address, so their duration grows with the wallet's history. Raise this
+when syncs take longer than a block and the server allows it.
+
 `[esplora]` also takes `onchain_wallet_sync_timeout_secs` (default 60) and
 `lightning_wallet_sync_timeout_secs` (default 30). A sync that runs past its timeout is
 abandoned and retried from the start at the next interval, so a wallet whose sync never fits
