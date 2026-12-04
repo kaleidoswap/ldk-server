@@ -1411,7 +1411,7 @@ checksum = "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe"
 [[package]]
 name = "ldk-node"
 version = "0.8.0+git"
-source = "git+https://github.com/kaleidoswap/ldk-node?rev=827e1c9630d214439a1a869c48a908f1aa5d60b4#827e1c9630d214439a1a869c48a908f1aa5d60b4"
+source = "git+https://github.com/kaleidoswap/ldk-node?rev=bb945edc22a5da7a9c37ec4584b7af486ebf2239#bb945edc22a5da7a9c37ec4584b7af486ebf2239"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1424,7 +1424,6 @@ dependencies = [
  "bitcoin",
  "bitcoin-payment-instructions",
  "bitreq",
- "chrono",
  "electrum-client",
  "esplora-client 0.12.3",
  "esplora-client 0.13.0",

@@ -7,6 +7,8 @@
 // You may not use this file except in accordance with one or both of these
 // licenses.
 
+mod bolt12_inventory;
+
 use std::collections::HashMap;
 use std::process::{Command, Stdio};
 use std::str::FromStr;
