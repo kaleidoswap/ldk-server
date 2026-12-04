@@ -12,11 +12,18 @@ impl<I: Eq + Hash + Copy> AutoPayGate<I> {
 		Self { ids: Mutex::new(HashSet::new()) }
 	}
 
-	/// Serialize event classification with the synchronous request initiation.
-	pub(crate) fn authorize<E>(&self, start: impl FnOnce() -> Result<I, E>) -> Result<I, E> {
+	/// Hold event classification until this synchronous offer attempt returns its payment ID.
+	pub(crate) fn begin_registration(&self) -> impl FnOnce(I) + '_ {
 		let mut ids = self.ids.lock().unwrap();
+		move |id| {
+			ids.insert(id);
+		}
+	}
+
+	pub(crate) fn authorize<E>(&self, start: impl FnOnce() -> Result<I, E>) -> Result<I, E> {
+		let register = self.begin_registration();
 		let id = start()?;
-		ids.insert(id);
+		register(id);
 		Ok(id)
 	}
 

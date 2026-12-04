@@ -150,7 +150,7 @@ impl NodeService {
 
 pub(crate) struct Context {
 	pub(crate) node: Arc<Node>,
-	/// Single-use authorization for explicit Bolt12Send calls. Fetches never enter.
+	/// Single-use authorization for BOLT12 payments initiated by Bolt12Send or UnifiedSend.
 	pub(crate) bolt12_auto_pay: Arc<AutoPayGate<PaymentId>>,
 }
 

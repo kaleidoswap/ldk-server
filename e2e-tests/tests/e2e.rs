@@ -27,6 +27,7 @@ use ldk_node::bitcoin::hashes::{sha256, Hash};
 use ldk_node::bitcoin::Amount;
 use ldk_node::lightning::ln::msgs::SocketAddress;
 use ldk_node::lightning::offers::offer::Offer;
+use ldk_node::lightning::offers::payer_proof::PayerProof;
 use ldk_node::lightning::offers::refund::Refund;
 use ldk_node::lightning_invoice::Bolt11Invoice;
 use ldk_server_client::error::LdkServerErrorCode::{InvalidRequestError, LightningError};
@@ -1659,7 +1660,11 @@ async fn test_cli_bolt12_create_payer_proof() {
 			"Paid in full",
 		],
 	);
-	assert!(!proof_output["payer_proof"].as_str().unwrap().is_empty());
+	let proof = PayerProof::from_str(proof_output["payer_proof"].as_str().unwrap()).unwrap();
+	assert_eq!(proof.payment_preimage().0.to_lower_hex_string(), payment_preimage);
+	assert_eq!(proof.invoice_amount_msats(), send_output["payment"]["amount_msat"].as_u64());
+	assert_eq!(proof.invoice_amount_msats(), Some(10_000_000));
+	assert_eq!(proof.offer_description().unwrap().to_string(), "payer proof offer");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 1)]

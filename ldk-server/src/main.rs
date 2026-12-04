@@ -341,7 +341,7 @@ fn main() {
 
 	let (event_sender, _) = broadcast::channel::<EventEnvelope>(1024);
 	let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
-	// Only explicit Bolt12Send requests may auto-pay. Unknown events fail closed.
+	// Explicit offer sends share their payment IDs with the invoice event handler.
 	let bolt12_auto_pay = Arc::new(AutoPayGate::<PaymentId>::new());
 
 	// Set up everything that can fail locally before the node starts, so that a failure never
@@ -689,9 +689,8 @@ fn main() {
 							}
 						},
 						Event::Bolt12InvoiceReceived { payment_id, payment_hash, amount_msat } => {
-							// Bolt12Send authorizes its own payment id. Bolt12SendRefund cannot (the
-							// node keeps the refund's id), but only it creates an outbound refund
-							// record, so an invoice for one is a payment that was asked for.
+							// Offer sends register their own payment ID. The node keeps refund IDs
+							// private, so an outbound refund record identifies an authorized refund.
 							let auto_pay = bolt12_auto_pay.take(&payment_id)
 								|| is_outbound_bolt12_refund(&event_node, &payment_id);
 							if !auto_pay {
@@ -710,8 +709,7 @@ fn main() {
 									debug!("No event subscribers connected, skipping event: {e}");
 								}
 							} else {
-								// Explicitly authorized Bolt12Send: auto-pay the fetched invoice so
-								// the atomic send semantics hold under manual BOLT12 handling.
+								// Complete the authorized send using its held invoice.
 								if let Err(e) = event_node
 									.bolt12_payment()
 									.send_payment_for_bolt12_invoice(payment_id)

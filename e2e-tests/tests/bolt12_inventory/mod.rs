@@ -13,9 +13,10 @@ use e2e_tests::{setup_funded_channel, wait_for_event, LdkServerHandle, TestBitco
 use ldk_server_client::client::{EventStream, LdkServerClient};
 use ldk_server_client::error::LdkServerErrorCode::InvalidRequestError;
 use ldk_server_grpc::api::{
-	AbandonBolt12InvoiceRequest, Bolt12FetchInvoiceRequest, Bolt12FindRouteRequest,
-	Bolt12PayInvoiceRequest, Bolt12ReceiveRequest, GetFinancialInventoryRequest,
-	GetFinancialInventoryResponse, PaymentDeltaRequest,
+	unified_send_response::PaymentResult, AbandonBolt12InvoiceRequest, Bolt12FetchInvoiceRequest,
+	Bolt12FindRouteRequest, Bolt12PayInvoiceRequest, Bolt12ReceiveRequest,
+	GetFinancialInventoryRequest, GetFinancialInventoryResponse, PaymentDeltaRequest,
+	UnifiedSendRequest,
 };
 use ldk_server_grpc::events::event_envelope::Event;
 
@@ -84,7 +85,27 @@ async fn manual_bolt12_decisions_and_financial_inventory() {
 		.unwrap()
 		.offer;
 
-	let abandoned = fetch_routable_invoice(payer, &mut events, &offer, 31_000).await;
+	// Issue both requests for the same offer and amount. Only the UnifiedSend ID may settle.
+	let mut unified_events = payer.subscribe_events().await.unwrap();
+	let (abandoned, unified) = tokio::join!(
+		fetch_routable_invoice(payer, &mut events, &offer, 31_000),
+		payer.unified_send(UnifiedSendRequest {
+			uri: offer.clone(),
+			amount_msat: Some(31_000),
+			route_parameters: None,
+		})
+	);
+	let Some(PaymentResult::Bolt12PaymentId(authorized)) = unified.unwrap().payment_result else {
+		panic!("Expected UnifiedSend to select BOLT12");
+	};
+	assert_ne!(authorized, abandoned);
+	let event = wait_for_event(&mut unified_events, |e| match e {
+		Event::PaymentSuccessful(p) => p.payment_id == authorized || p.payment_id == abandoned,
+		Event::Bolt12InvoiceReceived(i) => i.payment_id == authorized,
+		_ => false,
+	})
+	.await;
+	assert!(matches!(event.event, Some(Event::PaymentSuccessful(p)) if p.payment_id == authorized));
 	payer
 		.abandon_bolt12_invoice(AbandonBolt12InvoiceRequest { payment_id: abandoned.clone() })
 		.await
