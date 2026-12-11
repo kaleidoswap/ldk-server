@@ -21,7 +21,7 @@ ldk-server-client = { path = "../ldk-server-client" }
 ldk-server-grpc = { path = "../ldk-server-grpc", features = ["serde"] }
 serde_json = "1.0"
 hex-conservative = { version = "0.2", features = ["std"] }
-ldk-node = { git = "https://github.com/kaleidoswap/ldk-node", rev = "949d22b6de7f3b8af1234438d511b74dfbef0cb9" }
+ldk-node = { git = "https://github.com/kaleidoswap/ldk-node", rev = "c6cf2717e047d536f3d44867e22da0c2d480b58c" }
 
 # ldk-node is built against a rust-lightning fork with read-only accounting snapshots;
 # redirect every crate that names upstream rust-lightning to the same revision.

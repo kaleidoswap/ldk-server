@@ -1204,7 +1204,7 @@ checksum = "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe"
 [[package]]
 name = "ldk-node"
 version = "0.8.0+git"
-source = "git+https://github.com/kaleidoswap/ldk-node?rev=949d22b6de7f3b8af1234438d511b74dfbef0cb9#949d22b6de7f3b8af1234438d511b74dfbef0cb9"
+source = "git+https://github.com/kaleidoswap/ldk-node?rev=c6cf2717e047d536f3d44867e22da0c2d480b58c#c6cf2717e047d536f3d44867e22da0c2d480b58c"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
