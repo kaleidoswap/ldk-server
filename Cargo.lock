@@ -1411,7 +1411,7 @@ checksum = "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe"
 [[package]]
 name = "ldk-node"
 version = "0.8.0+git"
-source = "git+https://github.com/kaleidoswap/ldk-node?rev=d7c61902c0e308350010c158689cd845bf287648#d7c61902c0e308350010c158689cd845bf287648"
+source = "git+https://github.com/kaleidoswap/ldk-node?rev=c7ee68c89a2b622d3eab566f74f661ce1cca1a0a#c7ee68c89a2b622d3eab566f74f661ce1cca1a0a"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1583,7 +1583,7 @@ dependencies = [
 [[package]]
 name = "lightning"
 version = "0.3.0-rc3"
-source = "git+https://github.com/kaleidoswap/rust-lightning?rev=07a689c5c7a6d4cfba735fae5f86e4506ec87221#07a689c5c7a6d4cfba735fae5f86e4506ec87221"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=cdd27423f6da2abc92811f32c032b79cb7a26f63#cdd27423f6da2abc92811f32c032b79cb7a26f63"
 dependencies = [
  "bech32",
  "bitcoin",
@@ -1600,7 +1600,7 @@ dependencies = [
 [[package]]
 name = "lightning-background-processor"
 version = "0.3.0-rc3"
-source = "git+https://github.com/kaleidoswap/rust-lightning?rev=07a689c5c7a6d4cfba735fae5f86e4506ec87221#07a689c5c7a6d4cfba735fae5f86e4506ec87221"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=cdd27423f6da2abc92811f32c032b79cb7a26f63#cdd27423f6da2abc92811f32c032b79cb7a26f63"
 dependencies = [
  "bitcoin",
  "bitcoin-io",
@@ -1614,7 +1614,7 @@ dependencies = [
 [[package]]
 name = "lightning-block-sync"
 version = "0.3.0-rc3"
-source = "git+https://github.com/kaleidoswap/rust-lightning?rev=07a689c5c7a6d4cfba735fae5f86e4506ec87221#07a689c5c7a6d4cfba735fae5f86e4506ec87221"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=cdd27423f6da2abc92811f32c032b79cb7a26f63#cdd27423f6da2abc92811f32c032b79cb7a26f63"
 dependencies = [
  "bitcoin",
  "bitreq",
@@ -1626,7 +1626,7 @@ dependencies = [
 [[package]]
 name = "lightning-dns-resolver"
 version = "0.4.0-rc3"
-source = "git+https://github.com/kaleidoswap/rust-lightning?rev=07a689c5c7a6d4cfba735fae5f86e4506ec87221#07a689c5c7a6d4cfba735fae5f86e4506ec87221"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=cdd27423f6da2abc92811f32c032b79cb7a26f63#cdd27423f6da2abc92811f32c032b79cb7a26f63"
 dependencies = [
  "dnssec-prover",
  "lightning",
@@ -1637,7 +1637,7 @@ dependencies = [
 [[package]]
 name = "lightning-invoice"
 version = "0.35.0-rc3"
-source = "git+https://github.com/kaleidoswap/rust-lightning?rev=07a689c5c7a6d4cfba735fae5f86e4506ec87221#07a689c5c7a6d4cfba735fae5f86e4506ec87221"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=cdd27423f6da2abc92811f32c032b79cb7a26f63#cdd27423f6da2abc92811f32c032b79cb7a26f63"
 dependencies = [
  "bech32",
  "bitcoin",
@@ -1648,7 +1648,7 @@ dependencies = [
 [[package]]
 name = "lightning-liquidity"
 version = "0.3.0-rc3"
-source = "git+https://github.com/kaleidoswap/rust-lightning?rev=07a689c5c7a6d4cfba735fae5f86e4506ec87221#07a689c5c7a6d4cfba735fae5f86e4506ec87221"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=cdd27423f6da2abc92811f32c032b79cb7a26f63#cdd27423f6da2abc92811f32c032b79cb7a26f63"
 dependencies = [
  "bitcoin",
  "bitreq",
@@ -1664,7 +1664,7 @@ dependencies = [
 [[package]]
 name = "lightning-macros"
 version = "0.2.2+git"
-source = "git+https://github.com/kaleidoswap/rust-lightning?rev=07a689c5c7a6d4cfba735fae5f86e4506ec87221#07a689c5c7a6d4cfba735fae5f86e4506ec87221"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=cdd27423f6da2abc92811f32c032b79cb7a26f63#cdd27423f6da2abc92811f32c032b79cb7a26f63"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1674,7 +1674,7 @@ dependencies = [
 [[package]]
 name = "lightning-net-tokio"
 version = "0.3.0-rc3"
-source = "git+https://github.com/kaleidoswap/rust-lightning?rev=07a689c5c7a6d4cfba735fae5f86e4506ec87221#07a689c5c7a6d4cfba735fae5f86e4506ec87221"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=cdd27423f6da2abc92811f32c032b79cb7a26f63#cdd27423f6da2abc92811f32c032b79cb7a26f63"
 dependencies = [
  "bitcoin",
  "lightning",
@@ -1684,7 +1684,7 @@ dependencies = [
 [[package]]
 name = "lightning-persister"
 version = "0.3.0-rc3"
-source = "git+https://github.com/kaleidoswap/rust-lightning?rev=07a689c5c7a6d4cfba735fae5f86e4506ec87221#07a689c5c7a6d4cfba735fae5f86e4506ec87221"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=cdd27423f6da2abc92811f32c032b79cb7a26f63#cdd27423f6da2abc92811f32c032b79cb7a26f63"
 dependencies = [
  "bitcoin",
  "lightning",
@@ -1695,7 +1695,7 @@ dependencies = [
 [[package]]
 name = "lightning-rapid-gossip-sync"
 version = "0.3.0-rc3"
-source = "git+https://github.com/kaleidoswap/rust-lightning?rev=07a689c5c7a6d4cfba735fae5f86e4506ec87221#07a689c5c7a6d4cfba735fae5f86e4506ec87221"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=cdd27423f6da2abc92811f32c032b79cb7a26f63#cdd27423f6da2abc92811f32c032b79cb7a26f63"
 dependencies = [
  "bitcoin",
  "bitcoin-io",
@@ -1706,7 +1706,7 @@ dependencies = [
 [[package]]
 name = "lightning-transaction-sync"
 version = "0.3.0-rc3"
-source = "git+https://github.com/kaleidoswap/rust-lightning?rev=07a689c5c7a6d4cfba735fae5f86e4506ec87221#07a689c5c7a6d4cfba735fae5f86e4506ec87221"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=cdd27423f6da2abc92811f32c032b79cb7a26f63#cdd27423f6da2abc92811f32c032b79cb7a26f63"
 dependencies = [
  "bitcoin",
  "electrum-client",
@@ -1719,7 +1719,7 @@ dependencies = [
 [[package]]
 name = "lightning-types"
 version = "0.4.0-rc3"
-source = "git+https://github.com/kaleidoswap/rust-lightning?rev=07a689c5c7a6d4cfba735fae5f86e4506ec87221#07a689c5c7a6d4cfba735fae5f86e4506ec87221"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=cdd27423f6da2abc92811f32c032b79cb7a26f63#cdd27423f6da2abc92811f32c032b79cb7a26f63"
 dependencies = [
  "bitcoin",
 ]
@@ -1999,7 +1999,7 @@ checksum = "7edddbd0b52d732b21ad9a5fab5c704c14cd949e5e9a1ec5929a24fded1b904c"
 [[package]]
 name = "possiblyrandom"
 version = "0.2.0"
-source = "git+https://github.com/kaleidoswap/rust-lightning?rev=07a689c5c7a6d4cfba735fae5f86e4506ec87221#07a689c5c7a6d4cfba735fae5f86e4506ec87221"
+source = "git+https://github.com/kaleidoswap/rust-lightning?rev=cdd27423f6da2abc92811f32c032b79cb7a26f63#cdd27423f6da2abc92811f32c032b79cb7a26f63"
 dependencies = [
  "getrandom 0.2.16",
 ]
