@@ -21,10 +21,10 @@ ldk-server-client = { path = "../ldk-server-client" }
 ldk-server-grpc = { path = "../ldk-server-grpc", features = ["serde"] }
 serde_json = "1.0"
 hex-conservative = { version = "0.2", features = ["std"] }
-ldk-node = { git = "https://github.com/kaleidoswap/ldk-node", rev = "a72a8faa13ee9e382deac1199ed3f638c3ed0576" }
+ldk-node = { git = "https://github.com/kaleidoswap/ldk-node", rev = "7f60b29259d9bd380b092acdbd416763cd09ab10" }
 
 # Keep the accounting hooks and their public types on the same LDK release.
 [patch.crates-io]
-lightning = { git = "https://github.com/kaleidoswap/rust-lightning", rev = "e855761efa42c9469cab6a565a98730ea948214c" }
-lightning-types = { git = "https://github.com/kaleidoswap/rust-lightning", rev = "e855761efa42c9469cab6a565a98730ea948214c" }
-lightning-invoice = { git = "https://github.com/kaleidoswap/rust-lightning", rev = "e855761efa42c9469cab6a565a98730ea948214c" }
+lightning = { git = "https://github.com/kaleidoswap/rust-lightning", rev = "26f622117fb90201d9db94cfa1ae09c3ee6a0796" }
+lightning-types = { git = "https://github.com/kaleidoswap/rust-lightning", rev = "26f622117fb90201d9db94cfa1ae09c3ee6a0796" }
+lightning-invoice = { git = "https://github.com/kaleidoswap/rust-lightning", rev = "26f622117fb90201d9db94cfa1ae09c3ee6a0796" }
