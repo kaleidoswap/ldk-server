@@ -1,27 +1,45 @@
 # Read-only financial inventory
 
-`GetFinancialInventory` (CLI: `get-financial-inventory`) provides schema-v1
-wallet UTXOs, channel HTLCs, monitor claims, alternative commitment candidates
-and tracked sweeps. It uses the existing authenticated unary RPC boundary.
+`GetFinancialInventory` requires `inventory:read`. The CLI command
+`get-financial-inventory` sends the default request. The
+[protobuf definitions](ldk-server-grpc/src/proto/api.proto) also support
+incremental reads.
 
-Wallet outputs and the BDK anchor are collected under the same wallet lock.
-Component evidence is checked again to detect changes during collection. Node,
-wallet, monitor and sweeper anchors, collection times, sync timestamps and
-observation gaps are included. This is not a global atomic snapshot:
-`atomic` is always false, even when no changes were detected.
+## Interpreting a snapshot
 
-The response intentionally has no total-owned field. Funding includes peer
-funds; alternative commitment candidates cannot be summed; HTLC claims can be
-conditional; sweeps can overlap wallet outputs. Output identities allow consumers
-to investigate overlaps without counting them twice. Commitment amounts retain
-LDK's fee and millisatoshi-rounding components. They are not exact LN equity.
+Check the schema, `atomic`, `gaps`, chain tips and sync times together.
 
-No signing secrets or payment preimages are included. The collector does not
-settle, pay, reserve, broadcast or mutate accounting records. Collection failure
-must not be replaced with a complete zero balance.
+- Schema 2 with `atomic = true` captures the wallet, channels, monitors,
+  sweeper and payment store together. The node checks the durable payment
+  revision while it holds the component locks. A stopped node or an incomplete
+  payment history can still produce gaps in an atomic response.
+- Schema 1 with `atomic = false` provides diagnostic evidence. Contention or
+  a changed payment revision can return this fallback with
+  `accounting_snapshot_contended`. Retry before reconciling balances.
 
-This branch extends the signet-compatible `86ca54259b35` server line and its
-`b8d626e5` node baseline. It does not introduce the one-way storage migration or
-macaroon/claim-by-id upgrade. Consumers with older daemons must treat an
-unsupported RPC as incomplete evidence. Deploy and validate on signet before
-considering mainnet; this change itself performs no deployment.
+Check for stale syncs and divergent chain tips even when `gaps` is empty.
+Treat an unavailable RPC, an unknown amount or incomplete history as missing
+evidence. Substituting zero can hide a discrepancy.
+
+A channel's `accounting_balance_msat` is the holder allocation before fees.
+Outbound HTLCs remain in that allocation until resolved. Inbound HTLCs are
+conditional. Funding outputs include peer funds. Monitor claims can describe
+alternative commitments and tracked sweeps can overlap wallet outputs.
+Adding these fields together would double count funds.
+
+## Reading payment history
+
+An empty request asks for the durable history. The current node bounds this
+read to 10,000 payments and five seconds. A failed read reports
+`payment_history_snapshot_unavailable` and may include cached payments.
+
+For an incremental read, set `payment_delta` and supply a positive
+`page_budget`. Send the last accepted `head` as `since`. Include outstanding
+IDs in `reread` to refresh payments whose status may have changed.
+Set `backfill` to fetch older pages and pass `next_backfill` back as
+`backfill_token` until the response omits it. Deduplicate by payment ID.
+
+Only advance the cursor after validating and applying the response. A
+missing delta, `payment_history_delta_unavailable` or a missing requested ID
+requires reconciliation. If `since_found` is false, rebuild the history.
+The projected payment records omit preimages, invoices and payer notes.
