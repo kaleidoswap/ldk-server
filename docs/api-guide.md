@@ -102,7 +102,7 @@ RPCs with no permission mapping return `UNIMPLEMENTED`, even for admin tokens.
 | `invoices:create` | Create BOLT11/BOLT12 invoices and incoming refund requests |
 | `payments:read` | Read payments, forwarded payments, and forwarding statistics |
 | `payments:claim` | Claim or fail held BOLT11 payments |
-| `payments:send` | Send BOLT11, BOLT12, spontaneous and unified payments and probes; fetch, pay, or abandon a BOLT12 invoice; splice out |
+| `payments:send` | Send BOLT11, BOLT12, spontaneous and unified payments, check routes, send probes, fetch, pay or abandon a BOLT12 invoice, and splice out |
 | `channels:read` | List channels |
 | `channels:manage` | Open, configure, cooperatively close, splice funds into channels, or bump pending splice fees. Opening a channel can push funds to the counterparty, so this permission can move funds out of the node |
 | `channels:force_close` | Force-close channels |
@@ -168,6 +168,7 @@ All RPCs are unary (single request, single response) unless noted otherwise.
 | RPC           | Description                                                                                          |
 |---------------|------------------------------------------------------------------------------------------------------|
 | `GetNodeInfo` | Node ID, best block, sync timestamps, listening/announcement addresses, alias, URIs, server version  |
+| `GetFinancialInventory` | Read [coordinated balances, payment history and gaps](../FINANCIAL_INVENTORY.md) |
 | `GetBalances` | On-chain, Lightning channel, and claimable balance breakdown                                         |
 
 ### On-Chain
@@ -234,6 +235,10 @@ a channel just-in-time when the invoice is paid.
 |--------------------------|-------------------------------------------------------------------------|
 | `Bolt12Receive`          | Create a BOLT12 offer (fixed or variable amount)                        |
 | `Bolt12Send`             | Pay a BOLT12 offer (with optional quantity, payer note, routing config) |
+| `Bolt12FetchInvoice`     | Request an invoice and await `Bolt12InvoiceReceived` without paying     |
+| `Bolt12FindRoute`        | Check a route while keeping the fetched invoice available              |
+| `Bolt12PayInvoice`       | Pay the fetched invoice using its payment ID                           |
+| `AbandonBolt12Invoice`   | Discard the fetched invoice using its payment ID                       |
 | `Bolt12SendRefund`       | Create a BOLT12 refund that this node will pay                          |
 | `Bolt12ReceiveRefund`    | Request an incoming payment for a BOLT12 refund                         |
 | `Bolt12CreatePayerProof` | Create a BOLT 12 payer proof from a successful payment                  |
