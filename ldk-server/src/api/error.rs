@@ -152,6 +152,14 @@ mod tests {
 	use super::*;
 
 	#[test]
+	fn refused_bolt11_payment_id_is_an_invalid_request() {
+		// A refused cancellation must reach the client even when the payment
+		// has already succeeded. An unknown id shares this wire code.
+		let error = LdkServerError::from(NodeError::InvalidPaymentId);
+		assert_eq!(error.error_code, LdkServerErrorCode::InvalidRequestError);
+	}
+
+	#[test]
 	fn payer_proof_creation_failure_is_invalid_request() {
 		let error = LdkServerError::from(NodeError::PayerProofCreationFailed);
 
